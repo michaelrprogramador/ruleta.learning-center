@@ -136,7 +136,7 @@ function renderNames(){
  });
  document.body.classList.toggle('reduce-effects',settings.reduced);
 }
-function renderSettings(){text('#limit',String(settings.limit));$('#shuffle').checked=settings.shuffle;$('#repeat').checked=settings.repeat;$('#sound').checked=settings.sound;$('#reduced').checked=settings.reduced;renderNames()}
+function renderSettings(){$('#limit').value=String(settings.limit);$('#shuffle').checked=settings.shuffle;$('#repeat').checked=settings.repeat;$('#sound').checked=settings.sound;$('#reduced').checked=settings.reduced;renderNames()}
 function renderSets(){const choice=$('#setChoice');choice.replaceChildren();banks.forEach(b=>{let o=document.createElement('option');o.value=b.id;o.textContent=b.name;choice.append(o)});choice.value=active;$('#setName').value=current().name}
 function render(){
  const q=curQuestion();
@@ -197,7 +197,7 @@ async function connectCloud(){
  const config=JSON.parse($('#firebaseConfig').value);if(!config.apiKey||!config.projectId||!config.authDomain||!config.appId)throw Error('Faltan datos de la configuración web Firebase');
  const base='https://www.gstatic.com/firebasejs/11.10.0/';
  const [appMod,authMod,dbMod]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
- const app=appMod.initializeApp(config,'learning-center-cloud');
+ const app=appMod.getApps().find(a=>a.name==='learning-center-cloud')||appMod.initializeApp(config,'learning-center-cloud');
  const auth=authMod.getAuth(app),provider=new authMod.GoogleAuthProvider();
  await authMod.signInWithPopup(auth,provider);
  const db=dbMod.getFirestore(app);

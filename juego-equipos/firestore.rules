@@ -1,10 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Los documentos se guardan bajo el UID del docente.
     match /users/{userId}/data/{documentId} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == userId
+      function owner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner()
         && request.resource.data.keys().hasOnly([
           'version', 'banks', 'names', 'settings', 'active', 'updatedAt'
         ])

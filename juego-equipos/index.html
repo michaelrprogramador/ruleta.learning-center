@@ -80,7 +80,7 @@ body.reduce-effects .stage.lose .character{opacity:.36}
 </details></details></main>
 <script>
 (()=>{'use strict';
-const $=s=>document.querySelector(s),KEY='lc-duelo-bancos-v2',OLDKEY='lc-duelo-preguntas-v1',LETTERS=['A','B','C','D'];
+const $=s=>document.querySelector(s),KEY='lc-duelo-bancos-v3',PREV='lc-duelo-bancos-v2',OLD='lc-duelo-preguntas-v1',LETTERS=['A','B','C','D'];
 const examples=[
 {q:'¿Qué podemos hacer cuando sentimos mucho enojo?',a:['Golpear a alguien','Respirar y pedir una pausa','Gritar a todos','Romper materiales'],correct:1},
 {q:'Si alguien dice «NO» a un abrazo, ¿qué debemos hacer?',a:['Insistir','Abrazarlo de todas formas','Respetar su decisión','Reírnos'],correct:2},
@@ -90,47 +90,139 @@ const examples=[
 {q:'¿Qué hacemos si un amigo necesita espacio?',a:['Respetamos su espacio','Lo seguimos sin parar','Nos burlamos','Lo empujamos'],correct:0}
 ];
 const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
-const normalize=o=>{if(!o||typeof o.q!=='string'||!Array.isArray(o.a)||o.a.length!==4||!Number.isInteger(o.correct)||o.correct<0||o.correct>3)return null;return{q:o.q.trim().slice(0,280),a:o.a.map(x=>String(x).trim().slice(0,120)),correct:o.correct}};
-const validSet=b=>b&&Array.isArray(b.questions)?{id:String(b.id||uid()),name:String(b.name||'Juego').slice(0,85),questions:b.questions.slice(0,300).map(normalize).filter(Boolean)}:null;
-let banks=[],active='',names=['Equipo Verde','Equipo Coral'];
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');banks=Array.isArray(d?.banks)?d.banks.map(validSet).filter(Boolean):[];active=d?.active||'';if(Array.isArray(d?.names)&&d.names.length===2)names=d.names.map(x=>String(x).slice(0,32))}catch{}
-if(!banks.length){let old=null;try{old=JSON.parse(localStorage.getItem(OLDKEY)||'null')}catch{}const prev=Array.isArray(old)?old.map(normalize).filter(Boolean):[];banks=[{id:uid(),name:'Desarrollo emocional',questions:prev.length?prev:structuredClone(examples)}];active=banks[0].id}
+const normalize=o=>o&&typeof o.q==='string'&&Array.isArray(o.a)&&o.a.length===4&&Number.isInteger(o.correct)&&o.correct>=0&&o.correct<4?{q:o.q.slice(0,280),a:o.a.map(x=>String(x).slice(0,120)),correct:o.correct}:null;
+const normalizeSet=b=>b&&Array.isArray(b.questions)?{id:String(b.id||uid()),name:String(b.name||'Juego').slice(0,85),questions:b.questions.slice(0,500).map(normalize).filter(Boolean)}:null;
+const defaultSettings=()=>({colors:['#2dd4bf','#fb7185'],avatars:['boy','girl'],limit:0,shuffle:false,repeat:false,sound:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});
+let banks=[],active='',names=['Equipo Verde','Equipo Coral'],settings=defaultSettings(),editIndex=null;
+let session=[],pos=0,score=[0,0],picks=[null,null],revealed=false,audio=null,cloud=null;
+function parseStorage(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
+const state=parseStorage(KEY)||parseStorage(PREV);
+if(state&&Array.isArray(state.banks)){
+ banks=state.banks.map(normalizeSet).filter(Boolean);active=state.active||'';
+ if(Array.isArray(state.names)&&state.names.length===2)names=state.names.map(x=>String(x).slice(0,32));
+ if(state.settings&&typeof state.settings==='object'){
+ const st=state.settings;
+ settings={
+ colors:Array.isArray(st.colors)?st.colors.map((x,i)=>/^#[0-9a-f]{6}$/i.test(x)?x:defaultSettings().colors[i]):defaultSettings().colors,
+ avatars:Array.isArray(st.avatars)?st.avatars.map((x,i)=>x==='boy'||x==='girl'?x:defaultSettings().avatars[i]):['boy','girl'],
+ limit:[0,5,10,15,20].includes(Number(st.limit))?Number(st.limit):0,
+ shuffle:!!st.shuffle,repeat:!!st.repeat,sound:!!st.sound,reduced:!!st.reduced
+ };
+ }
+}
+if(!banks.length){
+ const arr=parseStorage(OLD);const prior=Array.isArray(arr)?arr.map(normalize).filter(Boolean):[];
+ banks=[{id:uid(),name:'Desarrollo emocional',questions:prior.length?prior:structuredClone(examples)}];
+ active=banks[0].id;
+}
 if(!banks.some(b=>b.id===active))active=banks[0].id;
-let index=0,score=[0,0],picks=[null,null],revealed=false,editIndex=null;
-const current=()=>banks.find(b=>b.id===active)||banks[0],questions=()=>current().questions;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({banks,active,names}))}catch{alert('No se pudo guardar en este navegador. Exporta una copia de tus juegos.')}}
-function text(s,value){$(s).textContent=value}
-function resetRound(){index=0;score=[0,0];picks=[null,null];revealed=false}
-function render(){const qs=questions();if(!qs.length){text('#qcount','SIN PREGUNTAS');text('#question','Agrega tu primera pregunta en el panel del docente.');$('#answers').replaceChildren();$('#reveal').disabled=true;$('#next').disabled=true;for(let team=0;team<2;team++){text('#score'+team,score[team]);$('#choices'+team).replaceChildren();$('#stage'+team).classList.remove('win','lose');text('#status'+team,'Esperando preguntas');text('#icon'+team,'')}text('#feedback','');return}
-$('#next').disabled=false;index=(index+qs.length)%qs.length;const q=qs[index];text('#qcount',current().name+' · PREGUNTA '+(index+1)+' DE '+qs.length);text('#question',q.q);
-const answers=$('#answers');answers.replaceChildren();q.a.forEach((v,i)=>{const row=document.createElement('div');row.className='answer';const letter=document.createElement('span');letter.className='letter';letter.textContent=LETTERS[i];const body=document.createElement('span');body.textContent=v;row.append(letter,body);if(revealed&&i===q.correct){row.style.background='#a6f3d9';row.style.outline='3px solid #34d399'}answers.append(row)});
-for(let team=0;team<2;team++){text('#score'+team,score[team]);const el=$('#choices'+team);el.replaceChildren();for(let i=0;i<4;i++){const b=document.createElement('button');b.textContent=LETTERS[i];b.className=picks[team]===i?'selected':'';b.disabled=revealed;b.onclick=()=>{if(revealed)return;picks[team]=i;render()};el.append(b)}
-const stage=$('#stage'+team),ok=picks[team]===q.correct;
-stage.classList.toggle('win',revealed&&ok);stage.classList.toggle('lose',revealed&&!ok);
-text('#icon'+team,revealed?(ok?'🏆':'💫'):'');
-text('#status'+team,revealed?(ok?'¡Respuesta correcta! +1 punto':'¡Caída sorpresa! Lo intentaremos otra vez'):(picks[team]===null?'Elige A, B, C o D':'Respuesta seleccionada: '+LETTERS[picks[team]]))}
-$('#reveal').disabled=revealed||picks.some(x=>x===null);
-text('#feedback',revealed?'Correcta: '+LETTERS[q.correct]+' · '+q.a[q.correct]:(picks.every(x=>x!==null)?'¡Los dos equipos respondieron!':'Esperando respuestas de ambos equipos…'))}
-function renderNames(){names.forEach((name,i)=>{text('#teamName'+i,(i===0?'🟢 ':'🔴 ')+(name||'Equipo '+(i+1)));$('#name'+i).value=name})}
-function renderSets(){const choice=$('#setChoice');choice.replaceChildren();banks.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.name;choice.append(o)});choice.value=active;$('#setName').value=current().name}
-function bank(){text('#total','('+questions().length+')');const el=$('#bank');el.replaceChildren();questions().forEach((q,i)=>{const row=document.createElement('div');row.className='item';const title=document.createElement('span');title.textContent=(i+1)+'. '+q.q+' (Correcta: '+LETTERS[q.correct]+')';const controls=document.createElement('div');controls.className='actions';const edit=document.createElement('button');edit.className='secondary';edit.textContent='Editar';edit.onclick=()=>{editIndex=i;$('#qtext').value=q.q;['#optA','#optB','#optC','#optD'].forEach((s,j)=>$(s).value=q.a[j]);$('#correct').value=String(q.correct);text('#formTitle','Modificar pregunta y respuestas');text('#saveQuestion','Guardar cambios');$('#cancelEdit').classList.remove('hidden');$('#questionForm').scrollIntoView({behavior:'smooth',block:'center'})};
-const del=document.createElement('button');del.className='secondary';del.textContent='Eliminar';del.onclick=()=>{if(!confirm('¿Eliminar esta pregunta?'))return;questions().splice(i,1);cancelEdit();resetRound();save();bank();render()};controls.append(edit,del);row.append(title,controls);el.append(row)})}
-function cancelEdit(){$('#questionForm').reset();editIndex=null;text('#formTitle','Agregar pregunta y cuatro respuestas');text('#saveQuestion','+ Guardar pregunta');$('#cancelEdit').classList.add('hidden')}
-function refresh(){renderNames();renderSets();bank();render()}
-$('#name0').oninput=e=>{names[0]=e.target.value;renderNames();save()};
-$('#name1').oninput=e=>{names[1]=e.target.value;renderNames();save()};
+const current=()=>banks.find(b=>b.id===active)||banks[0],questions=()=>current().questions,curQuestion=()=>session.length?questions()[session[Math.min(pos,session.length-1)]]:null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({banks,active,names,settings}))}catch{message('No se pudo guardar. Exporta tus juegos como respaldo.')}}
+function message(t){$('#cloudStatus').textContent=t}
+function text(s,v){$(s).textContent=v}
+function buildSession(){const n=questions().length;let order=Array.from({length:n},(_,i)=>i);if(settings.shuffle){for(let i=order.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}
+const max=settings.limit||n;if(settings.repeat&&n){session=Array.from({length:max},(_,i)=>i<n?order[i]:order[Math.floor(Math.random()*n)])}else session=order.slice(0,max);
+pos=0;picks=[null,null];revealed=false;
+}
+function resetMatch(){score=[0,0];buildSession();render()}
+function face(team){const stage=$('#stage'+team);stage.classList.remove('win','lose');const avatar=stage.querySelector('.character');const chosen=settings.avatars[team];avatar.replaceWith(templates[chosen].cloneNode(true))}
+const templates={};
+for(const kind of ['boy','girl'])templates[kind]=$('.character.'+kind).cloneNode(true);
+function renderNames(){
+ names.forEach((name,i)=>{text('#teamName'+i,(i===0?'🟢 ':'🔴 ')+(name||'Equipo '+(i+1)));$('#name'+i).value=name;
+ const panel=$('#stage'+i).closest('.team');panel.style.setProperty('--tc',settings.colors[i]);
+ $('#color'+i).value=settings.colors[i];$('#avatar'+i).value=settings.avatars[i];
+ const ava=$('#stage'+i).querySelector('.character');if(!ava.classList.contains(settings.avatars[i]))ava.replaceWith(templates[settings.avatars[i]].cloneNode(true));
+ });
+ document.body.classList.toggle('reduce-effects',settings.reduced);
+}
+function renderSettings(){text('#limit',String(settings.limit));$('#shuffle').checked=settings.shuffle;$('#repeat').checked=settings.repeat;$('#sound').checked=settings.sound;$('#reduced').checked=settings.reduced;renderNames()}
+function renderSets(){const choice=$('#setChoice');choice.replaceChildren();banks.forEach(b=>{let o=document.createElement('option');o.value=b.id;o.textContent=b.name;choice.append(o)});choice.value=active;$('#setName').value=current().name}
+function render(){
+ const q=curQuestion();
+ for(let t=0;t<2;t++){text('#score'+t,score[t]);const stage=$('#stage'+t);stage.classList.toggle('win',!!q&&revealed&&picks[t]===q.correct);stage.classList.toggle('lose',!!q&&revealed&&picks[t]!==q.correct);text('#icon'+t,!q||!revealed?'':picks[t]===q.correct?'🏆':'💫');
+ text('#status'+t,!q?'Esperando preguntas':revealed?(picks[t]===q.correct?'¡Correcto! +1 punto':'¡Buen intento! Regresamos en la siguiente ronda'):picks[t]===null?'Elige A, B, C o D':'Respuesta seleccionada: '+LETTERS[picks[t]]);
+ const box=$('#choices'+t);box.replaceChildren();if(q){for(let i=0;i<4;i++){const b=document.createElement('button');b.textContent=LETTERS[i];b.className=picks[t]===i?'selected':'';b.disabled=revealed;b.setAttribute('aria-pressed',String(picks[t]===i));b.onclick=()=>{if(revealed)return;picks[t]=i;render()};box.append(b)}}}
+ $('#answers').replaceChildren();$('#next').disabled=!q||(!revealed&&picks.some(x=>x!==null));$('#reveal').disabled=!q||revealed||picks.some(x=>x===null);
+ if(!q){text('#qcount','SIN PREGUNTAS');text('#question','Abre el Panel del docente y agrega una pregunta.');text('#feedback','');return}
+ text('#qcount',current().name+' · PREGUNTA '+(pos+1)+' DE '+session.length);text('#question',q.q);
+ q.a.forEach((a,i)=>{const row=document.createElement('div');row.className='answer';const label=document.createElement('span');label.className='letter';label.textContent=LETTERS[i];const content=document.createElement('span');content.textContent=a;row.append(label,content);if(revealed&&i===q.correct){row.style.background='#b6f6d8';row.style.outline='3px solid #1ca87d'}$('#answers').append(row)});
+ if(revealed){text('#feedback','Respuesta correcta: '+LETTERS[q.correct]+' · '+q.a[q.correct]);$('#next').disabled=false}
+ else text('#feedback',picks.every(x=>x!==null)?'¡Ambos equipos respondieron!':'Esperando las dos respuestas…');
+ if(revealed&&pos===session.length-1){$('#next').textContent='↺ Volver a jugar'}else $('#next').textContent='Siguiente pregunta →';
+}
+function resetEditor(){$('#questionForm').reset();editIndex=null;text('#formTitle','Agregar pregunta y cuatro respuestas');text('#saveQuestion','+ Guardar pregunta');$('#cancelEdit').classList.add('hidden')}
+function bank(){
+ text('#total','('+questions().length+')');const holder=$('#bank');holder.replaceChildren();
+ questions().forEach((q,i)=>{const row=document.createElement('div');row.className='item';const title=document.createElement('span');title.textContent=(i+1)+'. '+q.q+' (Correcta: '+LETTERS[q.correct]+')';const controls=document.createElement('div');controls.className='actions';
+ const button=(label,fn)=>{let el=document.createElement('button');el.type='button';el.className='secondary';el.textContent=label;el.onclick=fn;controls.append(el)};
+ button('Editar',()=>{editIndex=i;$('#qtext').value=q.q;['#optA','#optB','#optC','#optD'].forEach((s,j)=>$(s).value=q.a[j]);$('#correct').value=String(q.correct);text('#formTitle','Editar pregunta y respuestas');text('#saveQuestion','Guardar cambios');$('#cancelEdit').classList.remove('hidden');$('#questionForm').scrollIntoView({behavior:'smooth',block:'center'})});
+ button('Duplicar',()=>{questions().splice(i+1,0,structuredClone(q));resetEditor();buildSession();save();bank();render()});
+ button('↑',()=>move(i,-1));button('↓',()=>move(i,1));
+ button('Eliminar',()=>{if(!confirm('¿Eliminar esta pregunta?'))return;questions().splice(i,1);resetEditor();buildSession();save();bank();render()});
+ row.append(title,controls);holder.append(row)});
+}
+function move(i,d){const j=i+d;if(j<0||j>=questions().length)return;const arr=questions();[arr[i],arr[j]]=[arr[j],arr[i]];buildSession();save();bank();render()}
+function refresh(){renderSets();renderSettings();bank();render()}
+function applySettings(){
+ settings.colors=[$('#color0').value,$('#color1').value];
+ settings.avatars=[$('#avatar0').value,$('#avatar1').value];
+ settings.limit=Number($('#limit').value);settings.shuffle=$('#shuffle').checked;settings.repeat=$('#repeat').checked;settings.sound=$('#sound').checked;settings.reduced=$('#reduced').checked;
+ buildSession();score=[0,0];renderNames();render();save();
+}
+function playSounds(result){if(!settings.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();result.forEach((ok,i)=>{let osc=audio.createOscillator(),vol=audio.createGain(),at=audio.currentTime+i*.12;osc.type=ok?'sine':'triangle';osc.frequency.setValueAtTime(ok?520:240,at);osc.frequency.exponentialRampToValueAtTime(ok?830:170,at+.25);vol.gain.setValueAtTime(.0001,at);vol.gain.exponentialRampToValueAtTime(.08,at+.03);vol.gain.exponentialRampToValueAtTime(.0001,at+.3);osc.connect(vol).connect(audio.destination);osc.start(at);osc.stop(at+.31)})}catch{}}
+$('#reveal').onclick=()=>{const q=curQuestion();if(!q||revealed||picks.some(x=>x===null))return;revealed=true;const outcomes=picks.map((p,i)=>{const correct=p===q.correct;if(correct)score[i]++;return correct});render();playSounds(outcomes)};
+$('#next').onclick=()=>{if(!curQuestion())return;if(pos>=session.length-1){resetMatch();return}pos++;picks=[null,null];revealed=false;render()};
+$('#reset').onclick=()=>{if(!confirm('¿Reiniciar los puntos y comenzar de nuevo?'))return;resetMatch()};
+$('#fullscreen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>alert('No se pudo activar pantalla completa. Usa F11.'));else document.exitFullscreen?.()};
+for(let i=0;i<2;i++)$('#name'+i).oninput=e=>{names[i]=e.target.value;renderNames();save()};
+$('#applySettings').onclick=applySettings;
+$('#setChoice').onchange=e=>{active=e.target.value;resetEditor();score=[0,0];buildSession();refresh();save()};
 $('#setName').oninput=e=>{current().name=e.target.value;$('#setChoice').selectedOptions[0].textContent=e.target.value||'Sin título';save();render()};
-$('#setChoice').onchange=e=>{active=e.target.value;cancelEdit();resetRound();refresh();save()};
-$('#newSet').onclick=()=>{const b={id:uid(),name:'Nuevo juego',questions:[]};banks.push(b);active=b.id;resetRound();cancelEdit();refresh();save()};
-$('#duplicateSet').onclick=()=>{const b=structuredClone(current());b.id=uid();b.name+=' (copia)';banks.push(b);active=b.id;resetRound();cancelEdit();refresh();save()};
-$('#deleteSet').onclick=()=>{if(!confirm('¿Eliminar el juego completo con todas sus preguntas?'))return;banks=banks.filter(b=>b.id!==active);if(!banks.length)banks=[{id:uid(),name:'Nuevo juego',questions:[]}];active=banks[0].id;resetRound();cancelEdit();refresh();save()};
-$('#questionForm').onsubmit=e=>{e.preventDefault();const q={q:$('#qtext').value.trim(),a:['#optA','#optB','#optC','#optD'].map(s=>$(s).value.trim()),correct:Number($('#correct').value)};if(!q.q||q.a.some(x=>!x))return;if(editIndex===null){questions().push(q);index=questions().length-1}else{questions()[editIndex]=q}cancelEdit();picks=[null,null];revealed=false;save();bank();render()};
-$('#cancelEdit').onclick=cancelEdit;
-$('#reveal').onclick=()=>{if(picks.some(x=>x===null)||revealed||!questions().length)return;revealed=true;picks.forEach((v,i)=>{if(v===questions()[index].correct)score[i]++});render()};
-$('#next').onclick=()=>{if(!questions().length)return;index=(index+1)%questions().length;revealed=false;picks=[null,null];render()};
-$('#reset').onclick=()=>{if(!confirm('¿Reiniciar el marcador?'))return;resetRound();render()};
-$('#export').onclick=()=>{const blob=new Blob([JSON.stringify({version:2,banks,names,active},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='juegos-learning-center.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
-$('#import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2e6)throw Error('Archivo demasiado grande');const raw=JSON.parse(await f.text());let incoming=[];if(Array.isArray(raw.banks))incoming=raw.banks.slice(0,80).map(validSet).filter(Boolean);else if(Array.isArray(raw.questions)){incoming=[{id:uid(),name:'Preguntas importadas',questions:raw.questions.map(normalize).filter(Boolean)}]}if(!incoming.length)throw Error('No hay juegos válidos');if(!confirm('¿Agregar '+incoming.length+' juego(s) importados a los actuales?'))return;incoming.forEach(b=>b.id=uid());banks.push(...incoming);active=incoming[0].id;resetRound();cancelEdit();save();refresh()}catch(err){alert('No se pudo importar: '+err.message)}finally{e.target.value=''}};
-$('#restore').onclick=()=>{if(!confirm('¿Agregar un nuevo juego con las seis preguntas de ejemplo?'))return;const b={id:uid(),name:'Ejemplos de convivencia',questions:structuredClone(examples)};banks.push(b);active=b.id;resetRound();cancelEdit();save();refresh()};
-save();refresh();
+$('#newSet').onclick=()=>{const b={id:uid(),name:'Nuevo juego',questions:[]};banks.push(b);active=b.id;score=[0,0];buildSession();resetEditor();refresh();save()};
+$('#duplicateSet').onclick=()=>{const b=structuredClone(current());b.id=uid();b.name+=' (copia)';banks.push(b);active=b.id;score=[0,0];buildSession();resetEditor();refresh();save()};
+$('#deleteSet').onclick=()=>{if(!confirm('¿Eliminar este juego y sus preguntas?'))return;banks=banks.filter(b=>b.id!==active);if(!banks.length)banks=[{id:uid(),name:'Nuevo juego',questions:[]}];active=banks[0].id;score=[0,0];buildSession();resetEditor();refresh();save()};
+$('#questionForm').onsubmit=e=>{e.preventDefault();const q={q:$('#qtext').value.trim(),a:['#optA','#optB','#optC','#optD'].map(s=>$(s).value.trim()),correct:Number($('#correct').value)};if(!q.q||q.a.some(x=>!x))return;if(editIndex===null)questions().push(q);else questions()[editIndex]=q;resetEditor();buildSession();score=[0,0];save();bank();render()};
+$('#cancelEdit').onclick=resetEditor;
+$('#export').onclick=()=>{const data={version:3,banks,names,settings,active},url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='juegos-learning-center.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+$('#import').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>3000000)throw Error('El archivo excede 3 MB');const raw=JSON.parse(await file.text());let newBanks=[];if(Array.isArray(raw.banks))newBanks=raw.banks.slice(0,120).map(normalizeSet).filter(Boolean);else if(Array.isArray(raw.questions))newBanks=[{id:uid(),name:'Preguntas importadas',questions:raw.questions.map(normalize).filter(Boolean)}];if(!newBanks.length)throw Error('No hay bancos válidos');if(!confirm('¿Agregar '+newBanks.length+' juegos sin borrar los actuales?'))return;newBanks.forEach(x=>x.id=uid());banks.push(...newBanks);active=newBanks[0].id;resetEditor();score=[0,0];buildSession();save();refresh()}catch(err){alert('No se pudo importar: '+err.message)}finally{e.target.value=''}};
+$('#restore').onclick=()=>{if(!confirm('¿Crear otro juego con las preguntas de ejemplo?'))return;const b={id:uid(),name:'Ejemplos de convivencia',questions:structuredClone(examples)};banks.push(b);active=b.id;resetEditor();score=[0,0];buildSession();save();refresh()};
+// Firebase solo se inicializa mediante una acción voluntaria del docente. No se requiere para jugar.
+const CLOUD_CONFIG='lc-duelo-firebase-config';
+$('#firebaseConfig').value=localStorage.getItem(CLOUD_CONFIG)||'';
+function payload(){return{version:3,banks,names,settings,active,updatedAt:new Date().toISOString()}}
+async function connectCloud(){
+ try{
+ message('Iniciando conexión segura…');
+ const config=JSON.parse($('#firebaseConfig').value);if(!config.apiKey||!config.projectId||!config.authDomain||!config.appId)throw Error('Faltan datos de la configuración web Firebase');
+ const base='https://www.gstatic.com/firebasejs/11.10.0/';
+ const [appMod,authMod,dbMod]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ const app=appMod.initializeApp(config,'learning-center-cloud');
+ const auth=authMod.getAuth(app),provider=new authMod.GoogleAuthProvider();
+ await authMod.signInWithPopup(auth,provider);
+ const db=dbMod.getFirestore(app);
+ cloud={app,auth,authMod,db,dbMod};
+ localStorage.setItem(CLOUD_CONFIG,JSON.stringify(config));
+ $('#cloudSave').disabled=false;$('#cloudLoad').disabled=false;$('#cloudLogout').disabled=false;
+ message('Conectado como '+auth.currentUser.email+'. Puedes subir o recuperar tus juegos.');
+ }catch(err){message('No se pudo conectar: '+err.message)}
+}
+$('#connectCloud').onclick=connectCloud;
+$('#cloudSave').onclick=async()=>{if(!cloud?.auth.currentUser)return;try{
+ const ref=cloud.dbMod.doc(cloud.db,'users',cloud.auth.currentUser.uid,'data','learning-center-games');
+ await cloud.dbMod.setDoc(ref,payload());message('Juegos guardados en Firestore para esta cuenta.')
+ }catch(err){message('No se pudo subir: '+err.message)}};
+$('#cloudLoad').onclick=async()=>{if(!cloud?.auth.currentUser)return;try{
+ const ref=cloud.dbMod.doc(cloud.db,'users',cloud.auth.currentUser.uid,'data','learning-center-games');
+ const snap=await cloud.dbMod.getDoc(ref);if(!snap.exists()){message('Esta cuenta todavía no tiene juegos guardados en la nube.');return}
+ const d=snap.data(),incoming=Array.isArray(d.banks)?d.banks.map(normalizeSet).filter(Boolean):[];
+ if(!incoming.length)throw Error('Los datos no contienen juegos válidos');
+ if(!confirm('¿Reemplazar tus juegos locales con los de la nube? Antes puedes exportar una copia.'))return;
+ banks=incoming;active=banks.some(b=>b.id===d.active)?d.active:banks[0].id;
+ if(Array.isArray(d.names)&&d.names.length===2)names=d.names.map(x=>String(x).slice(0,32));
+ if(d.settings&&typeof d.settings==='object')settings={...defaultSettings(),...d.settings};
+ score=[0,0];buildSession();resetEditor();save();refresh();message('Juegos recuperados y guardados en este navegador.');
+ }catch(err){message('No se pudo recuperar: '+err.message)}};
+$('#cloudLogout').onclick=async()=>{if(!cloud)return;await cloud.authMod.signOut(cloud.auth);cloud=null;$('#cloudSave').disabled=true;$('#cloudLoad').disabled=true;$('#cloudLogout').disabled=true;message('Sesión cerrada. Los juegos locales permanecen disponibles.')};
+buildSession();save();refresh();
 })();</script></body></html>

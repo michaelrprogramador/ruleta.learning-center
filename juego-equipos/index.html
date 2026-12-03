@@ -225,4 +225,18 @@ $('#cloudLoad').onclick=async()=>{if(!cloud?.auth.currentUser)return;try{
  }catch(err){message('No se pudo recuperar: '+err.message)}};
 $('#cloudLogout').onclick=async()=>{if(!cloud)return;await cloud.authMod.signOut(cloud.auth);cloud=null;$('#cloudSave').disabled=true;$('#cloudLoad').disabled=true;$('#cloudLogout').disabled=true;message('Sesión cerrada. Los juegos locales permanecen disponibles.')};
 buildSession();save();refresh();
+(async()=>{
+  try {
+    const response=await fetch('./limites-nivel-3.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('No disponible');
+    const data=await response.json();
+    const preset=Array.isArray(data.banks)?data.banks.find(x=>x.id==='limites-nivel-3'):null;
+    const bank=preset?normalizeSet(preset):null;
+    if(!bank||bank.questions.length!==20)return;
+    // Añadir solo una vez al almacenamiento local; no sobrescribir bancos editados.
+    if(banks.some(x=>x.id===bank.id))return;
+    banks.push(bank);active=bank.id;resetEditor();score=[0,0];
+    buildSession();save();refresh();
+  }catch(err){console.info('Banco de límites no disponible por ahora:',err.message)}
+})();
 })();</script></body></html>

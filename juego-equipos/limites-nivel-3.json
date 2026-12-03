@@ -1,0 +1,211 @@
+{
+  "version": 3,
+  "banks": [
+    {
+      "id": "limites-nivel-3",
+      "name": "Límites y toma de decisiones – Nivel 3",
+      "questions": [
+        {
+          "q": "Un amigo te pide un abrazo. Le dices que no y responde: «Entonces ya no eres mi amigo». ¿Qué haces?",
+          "a": [
+            "Lo abrazo para demostrarle mi amistad.",
+            "Le prometo abrazarlo mañana.",
+            "Le explico que podemos ser amigos sin abrazarnos.",
+            "Le pido que busque otra forma de demostrarme su amistad."
+          ],
+          "correct": 2
+        },
+        {
+          "q": "Un compañero te empuja durante un partido. Se disculpa, pero vuelve a empujarte. ¿Qué haces?",
+          "a": [
+            "Le pido que se detenga y busco ayuda si continúa.",
+            "Acepto sus disculpas y sigo jugando igual.",
+            "Le explico nuevamente las reglas del fútbol.",
+            "Espero hasta que termine el partido para hablar."
+          ],
+          "correct": 0
+        },
+        {
+          "q": "Tu amigo te presta un juguete y después te pide que se lo devuelvas. Todavía quieres jugar. ¿Qué haces?",
+          "a": [
+            "Le pido cinco minutos más y sigo jugando.",
+            "Le recuerdo que me había dado permiso.",
+            "Le propongo intercambiarlo por otro juguete.",
+            "Se lo devuelvo y le pregunto si puedo usarlo después."
+          ],
+          "correct": 3
+        },
+        {
+          "q": "Un compañero está triste, pero dice que no quiere hablar. ¿Cómo puedes ayudarlo?",
+          "a": [
+            "Le pregunto varias veces qué le sucede.",
+            "Respeto su espacio y le digo que puede contar conmigo.",
+            "Le cuento a sus amigos para que lo acompañen.",
+            "Intento distraerlo con un juego sin preguntarle."
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Todos quieren jugar fútbol, excepto un compañero. ¿Cuál es la mejor decisión?",
+          "a": [
+            "Cambiar el juego para que él esté contento.",
+            "Pedirle que juegue solamente un rato.",
+            "Invitarlo a participar sin obligarlo y respetar su decisión.",
+            "Explicarle que debe aceptar lo que decide la mayoría."
+          ],
+          "correct": 2
+        },
+        {
+          "q": "Un amigo te cuenta que otro compañero lo está lastimando, pero te pide guardar el secreto. ¿Qué haces?",
+          "a": [
+            "Espero a que él decida contarlo.",
+            "Hablo directamente con el compañero que lo lastima.",
+            "Le cuento a otros amigos para buscar una solución.",
+            "Le explico que debemos buscar ayuda de un adulto."
+          ],
+          "correct": 3
+        },
+        {
+          "q": "Tu compañero acepta jugar a las luchas, pero después se aleja y deja de participar. ¿Qué haces?",
+          "a": [
+            "Me detengo y le pregunto si quiere continuar.",
+            "Continúo porque al principio aceptó.",
+            "Juego con él de una manera más suave.",
+            "Espero a que me diga claramente que no quiere jugar."
+          ],
+          "correct": 0
+        },
+        {
+          "q": "Un compañero te ofrece una bebida desconocida. Dice que sus padres le permiten tomarla. ¿Qué haces?",
+          "a": [
+            "Le pregunto cuánto puedo tomar.",
+            "No la tomo hasta consultar con un adulto responsable.",
+            "La pruebo si él también la toma.",
+            "Le pregunto a otro compañero si la conoce."
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Un amigo te dice que debes compartir tus cosas porque compartir es un valor. Tú no quieres prestárselas. ¿Qué haces?",
+          "a": [
+            "Se las presto porque compartir está bien.",
+            "Le presto solamente lo que menos utilizo.",
+            "Le digo que le prestaré algo otro día.",
+            "Le explico que compartir debe ser una decisión voluntaria."
+          ],
+          "correct": 3
+        },
+        {
+          "q": "Un compañero te pone un apodo. Antes te gustaba, pero ahora te incomoda. ¿Qué haces?",
+          "a": [
+            "Acepto el apodo porque antes me gustaba.",
+            "Le pido que lo utilice solamente cuando estemos solos.",
+            "Le explico que ya no me gusta y le pido que deje de usarlo.",
+            "Espero a que encuentre otro apodo."
+          ],
+          "correct": 2
+        },
+        {
+          "q": "Tu amigo está enojado contigo porque jugaste con otros compañeros. ¿Qué haces?",
+          "a": [
+            "Le prometo jugar solamente con él mañana.",
+            "Escucho cómo se siente y le explico que puedo tener otros amigos.",
+            "Dejo de jugar con otros mientras se calma.",
+            "Le propongo que él elija con quién podemos jugar."
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Un compañero necesita ayuda con una actividad, pero dice que quiere intentarlo solo. ¿Qué haces?",
+          "a": [
+            "Respeto su decisión y le ofrezco ayuda si la necesita.",
+            "Le hago la parte más difícil.",
+            "Le doy instrucciones mientras trabaja, aunque no las pida.",
+            "Le pido a la profesora que haga la actividad con él."
+          ],
+          "correct": 0
+        },
+        {
+          "q": "Durante un juego estás muy cansado, pero tu equipo necesita que sigas jugando. ¿Qué haces?",
+          "a": [
+            "Continúo hasta que termine el partido.",
+            "Juego más despacio sin contarles cómo me siento.",
+            "Les explico que necesito descansar y buscamos una alternativa.",
+            "Espero a que otro compañero también se canse."
+          ],
+          "correct": 2
+        },
+        {
+          "q": "Un compañero te pide perdón y quiere que lo perdones inmediatamente. Todavía estás molesto. ¿Qué haces?",
+          "a": [
+            "Lo perdono para evitar otro problema.",
+            "Le digo que necesito tiempo para sentirme mejor.",
+            "Acepto sus disculpas y actúo como si nada hubiera pasado.",
+            "Le digo que primero debe hacer algo bueno por mí."
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Tus amigos quieren realizar un reto peligroso. Te dicen que puedes participar con cuidado. ¿Qué haces?",
+          "a": [
+            "Participo durante poco tiempo.",
+            "Observo para comprobar si es peligroso.",
+            "Les propongo hacerlo en otro lugar.",
+            "No participo y aviso a un adulto si están en peligro."
+          ],
+          "correct": 3
+        },
+        {
+          "q": "Le dices a un compañero que necesitas espacio, pero él cree que estás enojado. ¿Qué haces?",
+          "a": [
+            "Le explico que necesitar espacio no significa estar enojado.",
+            "Dejo que se acerque para que no se sienta mal.",
+            "Le digo que hablaremos cuando él esté tranquilo.",
+            "Me quedo cerca de él, aunque me incomode."
+          ],
+          "correct": 0
+        },
+        {
+          "q": "Un amigo te muestra una fotografía personal y te pide que no la compartas. Otro compañero quiere verla. ¿Qué haces?",
+          "a": [
+            "Se la muestro rápidamente sin enviársela.",
+            "Le describo lo que aparece en la fotografía.",
+            "Respeto la privacidad de mi amigo y no la comparto.",
+            "Se la muestro si promete guardar el secreto."
+          ],
+          "correct": 2
+        },
+        {
+          "q": "Un compañero te pide que no hables con otro niño porque tuvieron una pelea. ¿Qué haces?",
+          "a": [
+            "Evito hablar con ese niño mientras solucionan el problema.",
+            "Hablo con él solamente cuando mi amigo no está.",
+            "Le pido a mi amigo permiso para hablar con él.",
+            "Escucho a mi amigo, pero decido con quién relacionarme."
+          ],
+          "correct": 3
+        },
+        {
+          "q": "Un compañero te dice que una broma tuya le molestó, pero tú no querías hacerlo sentir mal. ¿Qué haces?",
+          "a": [
+            "Le explico que mi intención era hacerlo reír.",
+            "Reconozco su incomodidad, me disculpo y dejo de hacerlo.",
+            "Le explico que otros compañeros sí se divirtieron.",
+            "Le digo que la próxima vez haré una broma diferente."
+          ],
+          "correct": 1
+        },
+        {
+          "q": "Tu amigo dice que poner límites significa que los demás deben hacer lo que tú quieres. ¿Tiene razón?",
+          "a": [
+            "No, poner límites es expresar lo que acepto y respetar las decisiones de otros.",
+            "Sí, cuando las decisiones de otros me incomodan.",
+            "Sí, cuando quiero proteger mis emociones.",
+            "No, porque entre amigos no debería haber límites."
+          ],
+          "correct": 0
+        }
+      ]
+    }
+  ]
+}
